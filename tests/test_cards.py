@@ -66,8 +66,8 @@ def test_same_input_same_picture() -> None:
 
 
 def test_themes_and_formats_look_different() -> None:
-    a = digest(render_card(sample(), CardOptions(theme_key="aurora")))
-    b = digest(render_card(sample(), CardOptions(theme_key="ocean")))
+    a = digest(render_card(sample(), CardOptions(theme_key="scoreboard")))
+    b = digest(render_card(sample(), CardOptions(theme_key="night")))
     assert a != b
 
 
@@ -100,7 +100,7 @@ def test_missing_or_broken_icons_use_a_placeholder(tmp_path: Path) -> None:
     bad = tmp_path / "bad.png"
     bad.write_bytes(b"not an image")
     for path in (None, str(tmp_path / "nope.png"), str(bad)):
-        tile = icon_tile(path, "Skyline Racers", 100, 20, THEMES["aurora"])
+        tile = icon_tile(path, "Skyline Racers", 100, 20, THEMES["scoreboard"])
         assert tile.size == (100, 100) and tile.getpixel((50, 50))[3] == 255  # opaque in the middle
         assert tile.getpixel((0, 0))[3] == 0  # rounded corner is transparent
 
@@ -108,7 +108,7 @@ def test_missing_or_broken_icons_use_a_placeholder(tmp_path: Path) -> None:
 def test_real_icon_is_used(tmp_path: Path) -> None:
     p = tmp_path / "icon.png"
     Image.new("RGB", (64, 64), (255, 0, 0)).save(p)
-    tile = icon_tile(str(p), "x", 100, 20, THEMES["aurora"])
+    tile = icon_tile(str(p), "x", 100, 20, THEMES["scoreboard"])
     assert tile.getpixel((50, 50))[:3] == (255, 0, 0)
 
 

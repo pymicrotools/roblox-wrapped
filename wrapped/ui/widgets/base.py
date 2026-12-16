@@ -102,7 +102,7 @@ class Card(ctk.CTkFrame):
         super().__init__(master, **kw)
         self._anim = animate.AnimGroup()
 
-    def fade_in(self, delay_ms: int = 0, duration_ms: int = 450) -> None:
+    def fade_in(self, delay_ms: int = 0, duration_ms: int = 300) -> None:
         """Tk can't fade widgets, so blend the card surface from the page color up."""
 
         def update(p: float) -> None:
@@ -118,18 +118,16 @@ class Card(ctk.CTkFrame):
         self._anim.add(animate.tween(self, duration_ms, update, on_done=done, delay_ms=delay_ms))
 
     def enable_hover(self) -> None:
-        """Lift on hover: the border glows violet and the surface lightens a step."""
-        glow = (theme.VIOLET, theme.VIOLET)
+        """Lift on hover: the surface lightens a step and the border gets brighter."""
 
         def to(target: float) -> None:
-            self._hover_target = target
             self._anim.add(
                 animate.tween(
                     self,
-                    160,
+                    150,
                     lambda p: self.configure(
                         fg_color=theme.lerp_tuple(theme.CARD, theme.CARD_HOVER, p if target else 1 - p),
-                        border_color=theme.lerp_tuple(theme.BORDER, glow, (p if target else 1 - p) * 0.9),
+                        border_color=theme.lerp_tuple(theme.BORDER, theme.BORDER_HOVER, p if target else 1 - p),
                     ),
                 )
             )

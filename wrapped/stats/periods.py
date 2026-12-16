@@ -1,6 +1,6 @@
 """All time math for the dashboard: calendar periods, splitting, comparisons.
 
-Rules (from CLAUDE.md):
+Rules:
 * Calendar periods in LOCAL time: Today = since 00:00, This Week = since Monday
   00:00, This Month = since the 1st, This Year = since Jan 1, All Time = everything.
 * A session crossing a boundary (23:30 -> 00:45) is SPLIT by time.

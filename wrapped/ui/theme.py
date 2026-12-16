@@ -15,35 +15,44 @@ from wrapped.imaging import hex_to_rgb as _hex_to_rgb
 
 Color = tuple[str, str]  # (light, dark)
 
-# --- surfaces ---------------------------------------------------------------
-BG: Color = ("#F1F3FA", "#0B0F1A")
-CARD: Color = ("#FFFFFF", "#141A2A")
-CARD_HOVER: Color = ("#F6F7FD", "#1A2136")
-BORDER: Color = ("#E0E4F1", "#222A3F")
-TRACK: Color = ("#E7EAF5", "#1F2740")  # empty part of progress bars
-SKELETON_A: Color = ("#E7EAF5", "#1B2238")
-SKELETON_B: Color = ("#F4F6FC", "#262F4B")
+# --- surfaces: warm near-black, flat, no gradients ---------------------------
+BG: Color = ("#F4F3EF", "#111214")
+CARD: Color = ("#FFFFFF", "#1A1B1F")
+CARD_HOVER: Color = ("#F9F8F4", "#222429")  # raised / hovered surface
+BORDER: Color = ("#E2E0D8", "#2A2C31")
+BORDER_HOVER: Color = ("#BDBAAF", "#4A4D55")
+TRACK: Color = ("#ECEAE2", "#26282D")  # empty part of progress bars, quiet fills
+NEUTRAL_BAR: Color = ("#BDBAAF", "#4A4D55")  # bars for games that are not #1
+SKELETON_A: Color = ("#ECEAE2", "#1E2024")
+SKELETON_B: Color = ("#F6F5F0", "#26282D")
 
 # --- text -------------------------------------------------------------------
-TEXT: Color = ("#12162A", "#F4F6FF")
-MUTED: Color = ("#6B7290", "#8A93B2")
-ON_ACCENT: Color = ("#FFFFFF", "#FFFFFF")  # text on gradients is always white
+TEXT: Color = ("#151515", "#F2F2F0")
+MUTED: Color = ("#6F7076", "#8B8D93")
 
-# --- accents ----------------------------------------------------------------
-VIOLET = "#7C5CFF"
-PINK = "#FF4FD8"
-ORANGE = "#FFB547"
-GRADIENT = (VIOLET, PINK, ORANGE)
-GRADIENT_SHORT = (VIOLET, PINK)
-CYAN: Color = ("#0EA5D4", "#3DDCFF")  # time
-LIME: Color = ("#18A94B", "#7CFF6B")  # streaks, positive deltas
-CORAL: Color = ("#E5484D", "#FF6B6B")  # negative deltas
+# --- the ONE accent: scoreboard yellow ----------------------------------------
+# Used only for: the #1 game, the active tab, primary buttons and key numbers.
+ACCENT = "#FFD23F"
+ACCENT_HOVER = "#FFDB63"
+ACCENT_PRESS = "#E6BC2E"
+ON_ACCENT = "#151515"  # text on the accent is always dark
+ACCENT_INK: Color = ("#151515", "#FFD23F")  # a key number: black on light, yellow on dark
+ON_NEG = "#FFFFFF"  # text on a filled red (danger) button
+PLACEHOLDER_FILL: Color = ("#E4E2DA", "#26282D")  # game icon placeholder tile
+PLACEHOLDER_INK: Color = ("#9A978C", "#6B6E76")
+SWITCH_KNOB: Color = ("#151515", "#F2F2F0")  # knob on a yellow switch track
+INVERSE: Color = ("#151515", "#F2F2F0")  # tooltips: dark on light, light on dark
+ON_INVERSE: Color = ("#F2F2F0", "#151515")
+
+# --- deltas: small text only ---------------------------------------------------
+POS: Color = ("#15803D", "#4ADE80")
+NEG: Color = ("#DC2626", "#F87171")
 
 # --- spacing / radii --------------------------------------------------------
 SP_1, SP_2, SP_3, SP_4, SP_5, SP_6, SP_7 = 4, 8, 12, 16, 24, 32, 48
-R_CARD = 20
-R_BUTTON = 12
-R_PILL = 18
+R_CARD = 12
+R_BUTTON = 8
+R_SMALL = 6  # bars, badges
 
 MIN_WINDOW = (1000, 680)
 
@@ -111,3 +120,11 @@ def lerp_color(a: str, b: str, t: float) -> str:
 def lerp_tuple(a: Color, b: Color, t: float) -> Color:
     """Blend two (light, dark) colors, keeping both variants."""
     return (lerp_color(a[0], b[0], t), lerp_color(a[1], b[1], t))
+
+
+def caps(text: str) -> str:
+    """UPPERCASE with a little extra letter spacing (Tk has no letter-spacing setting).
+
+    A hair space (U+200A) goes between the letters.
+    """
+    return "\u200a".join(text.upper())

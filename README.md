@@ -5,8 +5,8 @@ See how much Roblox you really play, and make "Wrapped"-style cards to share.
 Roblox Wrapped is a free, open-source Mac app. It reads the log files Roblox already saves on your computer, adds up your play time per game, and turns it into stats and shareable pictures.
 
 <p align="center">
-  <img src="examples/story-aurora.png" width="230" alt="Story card, Aurora theme">
-  <img src="examples/square-sunset.png" width="320" alt="Square card, Sunset theme">
+  <img src="examples/story-scoreboard.png" width="230" alt="Story card, Scoreboard theme">
+  <img src="examples/square-paper.png" width="320" alt="Square card, Paper theme">
 </p>
 
 *The cards above use made-up example data.*
@@ -17,7 +17,7 @@ Roblox Wrapped is a free, open-source Mac app. It reads the log files Roblox alr
 
 - **Dashboard** with Today, This Week, This Month, This Year and All Time tabs, a play-time chart, your top games and a live "Playing" dot.
 - **Comparisons and extras:** "+3h vs last week", play streaks, and a fun label like Night Owl 🦉 or Grinder 🔥.
-- **Card Studio:** make a 9:16 card (for TikTok and Stories) or a 1:1 card (for Discord). Pick the period and a gradient theme, choose which stats to show, then save a PNG or copy it to the clipboard.
+- **Card Studio:** make a 9:16 card (for TikTok and Stories) or a 1:1 card (for Discord). Pick the period and a theme (Scoreboard, Paper, Night, Mint or Mono), choose which stats to show, then save a PNG or copy it to the clipboard.
 - **Your history is kept.** Roblox deletes old logs after about a week. The app saves your sessions, so they survive.
 
 ## Privacy promise

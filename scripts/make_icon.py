@@ -1,4 +1,4 @@
-"""Draw assets/icon.icns (gradient tile with a W). Run on macOS: python scripts/make_icon.py"""
+"""Draw assets/icon.icns (flat yellow tile with a dark W). Run on macOS: python scripts/make_icon.py"""
 
 import subprocess
 import sys
@@ -8,7 +8,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from wrapped.imaging import gradient, rounded_mask  # noqa: E402
+from wrapped.imaging import rounded_mask  # noqa: E402
 from wrapped.paths import asset_path  # noqa: E402
 
 S = 1024
@@ -17,11 +17,12 @@ S = 1024
 def build() -> Image.Image:
     # macOS icons leave a margin around the tile.
     tile = 824
-    base = gradient((tile, tile), ("#7C5CFF", "#FF5CA8", "#FF9A4D"), 45, 185)
+    base = Image.new("RGBA", (tile, tile), "#FFD23F")
+    base.putalpha(rounded_mask((tile, tile), 185))
     font = ImageFont.truetype(str(asset_path("fonts", "Outfit-Variable.ttf")), 560)
     font.set_variation_by_axes([800])
     d = ImageDraw.Draw(base)
-    d.text((tile / 2, tile / 2 + 10), "W", font=font, fill="white", anchor="mm")
+    d.text((tile / 2, tile / 2 + 10), "W", font=font, fill="#151515", anchor="mm")
     out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     ImageDraw.Draw(shadow).rounded_rectangle((100, 112, 924, 936), 185, fill=(0, 0, 0, 90))

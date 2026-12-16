@@ -21,7 +21,7 @@ class ToastManager:
         self._anim.cancel_all()
         if self._current is not None:
             self._current.destroy()
-        frame = ctk.CTkFrame(self._root, fg_color=theme.CARD, border_color=theme.VIOLET, border_width=1, corner_radius=14)
+        frame = ctk.CTkFrame(self._root, fg_color=theme.CARD, border_color=theme.BORDER_HOVER, border_width=1, corner_radius=theme.R_BUTTON)
         ctk.CTkLabel(frame, text=text, font=theme.font(13, "bold"), text_color=theme.TEXT).pack(padx=18, pady=12)
         self._current = frame
         frame.update_idletasks()
@@ -36,14 +36,14 @@ class ToastManager:
         def slide_out() -> None:
             self._anim.add(
                 animate.tween(
-                    frame, 250, lambda p: place_at(p), easing=animate.ease_out_cubic, on_done=lambda: self._dismiss(frame)
+                    frame, 200, lambda p: place_at(p), easing=animate.ease_out_cubic, on_done=lambda: self._dismiss(frame)
                 )
             )
 
         def slide_in_done() -> None:
             self._anim.add(animate.tween(frame, SHOW_MS, lambda _p: None, easing=animate.linear, on_done=slide_out))
 
-        self._anim.add(animate.tween(frame, 350, lambda p: place_at(1 - p), easing=animate.ease_out_back, on_done=slide_in_done))
+        self._anim.add(animate.tween(frame, 250, lambda p: place_at(1 - p), easing=animate.ease_out_cubic, on_done=slide_in_done))
 
     def _dismiss(self, frame: ctk.CTkFrame) -> None:
         try:

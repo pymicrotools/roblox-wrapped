@@ -23,7 +23,7 @@ def sample_data() -> CardData:
         delta=("+3h 20m vs last week", "up"),
         games=[
             CardGame("Skyline Racers", 18 * h + 40 * 60),
-            CardGame("Block Tycoon 🏗️", 11 * h + 5 * 60),
+            CardGame("Block Tycoon", 11 * h + 5 * 60),
             CardGame("Dungeon Dash", 8 * h + 30 * 60),
             CardGame("Pixel Pets", 5 * h + 12 * 60),
             CardGame("Obby Rush", 3 * h + 45 * 60),

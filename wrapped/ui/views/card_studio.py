@@ -91,7 +91,7 @@ class CardStudioView(ctk.CTkFrame):
         self.preview_card.bind("<Configure>", self._on_resize)
 
     def _section(self, parent: tk.Misc, text: str) -> None:
-        ctk.CTkLabel(parent, text=text.upper(), anchor="w", height=16, font=theme.font(11, "bold"), text_color=theme.MUTED).pack(
+        ctk.CTkLabel(parent, text=theme.caps(text), anchor="w", height=16, font=theme.font(11, "bold"), text_color=theme.MUTED).pack(
             fill="x", padx=22, pady=(12, 4)
         )
 
@@ -129,7 +129,7 @@ class CardStudioView(ctk.CTkFrame):
             self._vars[attr] = var
             sw = ctk.CTkSwitch(
                 grid, text=text, variable=var, command=lambda a=attr: self._on_toggle(a),
-                progress_color=theme.VIOLET, fg_color=theme.TRACK, button_color="#FFFFFF", button_hover_color="#F0F0FF",
+                progress_color=theme.ACCENT, fg_color=theme.TRACK, button_color=theme.SWITCH_KNOB, button_hover_color=theme.SWITCH_KNOB,
                 text_color=theme.TEXT, font=theme.font(13), switch_width=38, switch_height=20,
             )  # fmt: skip
             sw.grid(row=i // 2, column=i % 2, sticky="w", pady=5)
@@ -268,7 +268,7 @@ class CardStudioView(ctk.CTkFrame):
             self._saved = path
             self._set_busy(False)
             self.finder_btn.set_enabled(True)
-            self.save_btn.set_text("Saved ✓")
+            self.save_btn.set_text("Saved")
             self.after(1600, lambda: self.save_btn.set_text("Save PNG"))
             self._toast("Saved to Pictures / Roblox Wrapped")
 

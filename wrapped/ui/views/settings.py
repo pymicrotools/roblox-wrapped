@@ -53,7 +53,7 @@ class SettingsView(ctk.CTkScrollableFrame):
         self._motion_var = tk.BooleanVar(value=current.reduce_motion)
         ctk.CTkSwitch(
             row, text="Reduce motion", variable=self._motion_var, command=self._set_motion,
-            progress_color=theme.VIOLET, fg_color=theme.TRACK, button_color="#FFFFFF", button_hover_color="#F0F0FF",
+            progress_color=theme.ACCENT, fg_color=theme.TRACK, button_color=theme.SWITCH_KNOB, button_hover_color=theme.SWITCH_KNOB,
             text_color=theme.TEXT, font=theme.font(13), switch_width=38, switch_height=20,
         ).pack(side="left")  # fmt: skip
         ctk.CTkLabel(row, text="Skips animations and shimmer", font=theme.font(12), text_color=theme.MUTED).pack(side="left", padx=12)
@@ -96,7 +96,7 @@ class SettingsView(ctk.CTkScrollableFrame):
     def _card(self, title: str, subtitle: str = "") -> Card:
         card = Card(self)
         card.pack(fill="x", pady=(0, theme.SP_4))
-        ctk.CTkLabel(card, text=title, anchor="w", font=theme.font(16, "bold"), text_color=theme.TEXT).pack(
+        ctk.CTkLabel(card, text=theme.caps(title), anchor="w", font=theme.font(11, "bold"), text_color=theme.MUTED).pack(
             fill="x", padx=22, pady=(18, 0 if subtitle else 10)
         )
         if subtitle:
@@ -122,7 +122,7 @@ class SettingsView(ctk.CTkScrollableFrame):
             self._log_folder = status.folder
             if status.found:
                 ago = format_ago((datetime.now(timezone.utc) - status.newest).total_seconds()) if status.newest else "unknown"
-                self._logs_text.configure(text=f"✓ Found {status.file_count} log file{'s' if status.file_count != 1 else ''}. Roblox last wrote one {ago}.")
+                self._logs_text.configure(text=f"Found {status.file_count} log file{'s' if status.file_count != 1 else ''}. Roblox last wrote one {ago}.")
             else:
                 self._logs_text.configure(text="Couldn't find Roblox logs. Have you played Roblox on this Mac? Play for a minute, then come back.")
             if overview.sessions:

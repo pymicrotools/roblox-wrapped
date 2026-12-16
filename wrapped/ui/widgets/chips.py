@@ -1,4 +1,4 @@
-"""Selectable chips (wrap onto several lines) and gradient theme swatches."""
+"""Selectable chips (wrap onto several lines) and flat card-theme swatches."""
 
 from __future__ import annotations
 
@@ -6,10 +6,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from collections.abc import Callable, Sequence
 
-from PIL import ImageTk
-
 from wrapped.cards.render import CardTheme
-from wrapped.imaging import gradient
 from wrapped.ui import theme
 from wrapped.ui.widgets.base import ThemedCanvas, round_rect
 
@@ -18,7 +15,7 @@ GAP = 8
 
 
 class ChipGroup(ThemedCanvas):
-    """Pick one of several options. The selected chip is filled with the accent gradient."""
+    """Pick one of several options. The selected chip is filled with the yellow accent."""
 
     def __init__(
         self,
@@ -34,7 +31,6 @@ class ChipGroup(ThemedCanvas):
         self._on_change = on_change
         self._hover: str | None = None
         self._boxes: list[tuple[str, int, int, int, int]] = []  # key, x0, y0, x1, y1
-        self._photos: dict[int, ImageTk.PhotoImage] = {}
         self._measure = tkfont.Font(font=theme.canvas_font(12, "bold"))
         self.bind("<Configure>", lambda _e: self.redraw())
         self.bind("<Button-1>", self._click)
@@ -53,7 +49,7 @@ class ChipGroup(ThemedCanvas):
         self._boxes.clear()
         x = y = 0
         for key, label in self._choices:
-            w = self._measure.measure(label) + 32
+            w = self._measure.measure(label) + 30
             if x and x + w > width:
                 x, y = 0, y + CHIP_H + GAP
             self._boxes.append((key, x, y, x + w, y + CHIP_H))
@@ -67,19 +63,15 @@ class ChipGroup(ThemedCanvas):
         if int(self.cget("height")) != needed:
             self.configure(height=needed)  # the parent grows with the number of lines
         for (key, x0, y0, x1, y1), (_k, label) in zip(self._boxes, self._choices):
-            w = x1 - x0
             if key == self._value:
-                photo = self._photos.get(w) or self._photos.setdefault(
-                    w, ImageTk.PhotoImage(gradient((w, CHIP_H), theme.GRADIENT_SHORT, 0, CHIP_H // 2))
-                )
-                self.create_image(x0, y0, image=photo, anchor="nw")
-                color = "#FFFFFF"
+                round_rect(self, x0, y0, x1, y1, theme.R_BUTTON, fill=theme.ACCENT, outline="")
+                color = theme.ON_ACCENT
             else:
                 hovering = key == self._hover
                 round_rect(
-                    self, x0 + 1, y0 + 1, x1 - 1, y1 - 1, CHIP_H / 2,
-                    fill=theme.resolve(theme.CARD_HOVER if hovering else theme.TRACK),
-                    outline=theme.VIOLET if hovering else theme.resolve(theme.BORDER),
+                    self, x0 + 1, y0 + 1, x1 - 1, y1 - 1, theme.R_BUTTON,
+                    fill=theme.resolve(theme.CARD_HOVER if hovering else theme.CARD),
+                    outline=theme.resolve(theme.BORDER_HOVER if hovering else theme.BORDER),
                 )  # fmt: skip
                 color = theme.resolve(theme.TEXT if hovering else theme.MUTED)
             self.create_text((x0 + x1) / 2, (y0 + y1) / 2, text=label, fill=color, font=theme.canvas_font(12, "bold"))
@@ -108,7 +100,7 @@ class ChipGroup(ThemedCanvas):
 
 
 class ThemeSwatches(ThemedCanvas):
-    """A row of little gradient squares: one per card theme."""
+    """A row of small flat squares, one per card theme: its background with its accent dot."""
 
     SIZE = 46
     GAP = 14
@@ -127,9 +119,6 @@ class ThemeSwatches(ThemedCanvas):
         self._value = value
         self._on_change = on_change
         self._hover: str | None = None
-        self._photos = {
-            t.key: ImageTk.PhotoImage(gradient((self.SIZE, self.SIZE), t.stops, 45, 14)) for t in self._themes
-        }
         self.bind("<Configure>", lambda _e: self.redraw())
         self.bind("<Button-1>", self._click)
         self.bind("<Motion>", lambda e: self._set_hover(self._key_at(e.x, e.y)))
@@ -154,14 +143,16 @@ class ThemeSwatches(ThemedCanvas):
 
     def redraw(self) -> None:
         self.delete("all")
+        s = self.SIZE
         for i, t in enumerate(self._themes):
             x = self._x(i)
             selected, hovering = t.key == self._value, t.key == self._hover
-            if selected:  # white ring around the chosen theme
-                round_rect(self, x - 4, 0, x + self.SIZE + 4, self.SIZE + 8, 18, fill="", outline=theme.resolve(theme.TEXT), width=2)
-            self.create_image(x, 4, image=self._photos[t.key], anchor="nw")
+            if selected:  # ring around the chosen theme
+                round_rect(self, x - 4, 0, x + s + 4, s + 8, theme.R_BUTTON + 3, fill="", outline=theme.resolve(theme.TEXT), width=2)
+            round_rect(self, x, 4, x + s, 4 + s, theme.R_BUTTON, fill=t.bg, outline=t.border, width=1)
+            round_rect(self, x + s * 0.28, 4 + s * 0.28, x + s * 0.72, 4 + s * 0.72, 5, fill=t.accent, outline="")
             color = theme.TEXT if selected or hovering else theme.MUTED
-            self.create_text(x + self.SIZE / 2, self.SIZE + 20, text=t.name, fill=theme.resolve(color), font=theme.canvas_font(10, "bold" if selected else "normal"))
+            self.create_text(x + s / 2, s + 20, text=t.name, fill=theme.resolve(color), font=theme.canvas_font(10, "bold" if selected else "normal"))
 
     def _click(self, e: tk.Event) -> None:
         key = self._key_at(e.x, e.y)

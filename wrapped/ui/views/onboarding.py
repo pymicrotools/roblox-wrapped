@@ -15,9 +15,9 @@ from wrapped.ui.widgets.button import PillButton
 from wrapped.ui.worker import Worker
 
 POINTS = (
-    ("📖", "Reads files Roblox already saves", "Your play time comes from log files on this Mac. Nothing else."),
-    ("🔒", "No login, ever", "No password, no cookie, no account. It never touches the game."),
-    ("🏠", "Everything stays here", "No analytics, no tracking. The only internet use is public game names and icons."),
+    ("01", "Reads files Roblox already saves", "Your play time comes from log files on this Mac. Nothing else."),
+    ("02", "No login, ever", "No password, no cookie, no account. It never touches the game."),
+    ("03", "Everything stays here", "No analytics, no tracking. The only internet use is public game names and icons."),
 )
 
 
@@ -32,13 +32,14 @@ class OnboardingView(ctk.CTkFrame):
         self.card = Card(self)
         self.card.grid(row=0, column=0)
         c = self.card
-        ctk.CTkLabel(c, text="Welcome to Roblox Wrapped", font=theme.font(26, "bold"), text_color=theme.TEXT).pack(padx=48, pady=(34, 4))
+        ctk.CTkLabel(c, text="Welcome to Roblox Wrapped", font=theme.font(28, "bold"), text_color=theme.TEXT).pack(padx=48, pady=(34, 4))
         ctk.CTkLabel(c, text="See how much you play and make cards to share.", font=theme.font(14), text_color=theme.MUTED).pack(padx=48)
 
         for icon, title, body in POINTS:
             row = ctk.CTkFrame(c, fg_color="transparent")
             row.pack(fill="x", padx=48, pady=(18, 0))
-            ctk.CTkLabel(row, text=icon, font=theme.font(24), width=40).pack(side="left", anchor="n")
+            badge = ctk.CTkLabel(row, text=icon, width=36, height=28, corner_radius=theme.R_SMALL, fg_color=theme.ACCENT, text_color=theme.ON_ACCENT, font=theme.font(12, "bold"))
+            badge.pack(side="left", anchor="n", pady=2)
             col = ctk.CTkFrame(row, fg_color="transparent")
             col.pack(side="left", padx=12, fill="x")
             ctk.CTkLabel(col, text=title, anchor="w", font=theme.font(14, "bold"), text_color=theme.TEXT).pack(fill="x")
@@ -58,7 +59,7 @@ class OnboardingView(ctk.CTkFrame):
             self._folder = status.folder
             if status.found:
                 n = status.file_count
-                self._status.configure(text=f"✓ Found your Roblox logs ({n} file{'s' if n != 1 else ''}). You're all set.")
+                self._status.configure(text=f"Found your Roblox logs ({n} file{'s' if n != 1 else ''}). You're all set.")
             else:
                 self._status.configure(
                     text="Couldn't find Roblox logs yet. Have you played Roblox on this Mac? "

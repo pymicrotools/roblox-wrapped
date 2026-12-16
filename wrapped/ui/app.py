@@ -138,7 +138,7 @@ class App(ctk.CTk):
             self.tabs.grid()
         else:
             self.tabs.grid_remove()
-        self.studio_btn.set_text("← Dashboard" if screen == "studio" else "Card Studio")
+        self.studio_btn.set_text("Dashboard" if screen == "studio" else "Card Studio")
 
     def show_studio(self) -> None:
         if self._screen in ("studio", "onboarding"):

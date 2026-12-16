@@ -1,19 +1,14 @@
-"""Pillow helpers: gradients, rounded corners, game icons.
-
-Tk has no gradients, so we pre-render them with Pillow. Game icons use
-``CTkImage`` so they are sharp on Retina displays.
-"""
+"""Pillow helpers: rounded game icons (``CTkImage``, so they are sharp on Retina displays)."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
 
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageFont
 
-from wrapped.imaging import glow_blob, gradient, rounded_mask  # noqa: F401  (re-exported for the UI)
+from wrapped.imaging import rounded_mask
 from wrapped.ui import theme
 
 # --- game icons -------------------------------------------------------------
@@ -28,11 +23,12 @@ def _placeholder_font(size: int) -> ImageFont.ImageFont | ImageFont.FreeTypeFont
 
 
 def _placeholder(size: int, dark: bool) -> Image.Image:
-    top, bottom = ("#2A3354", "#1B2238") if dark else ("#DDE2F3", "#C9D0E8")
-    img = gradient((size, size), (top, bottom), angle_deg=90)
+    i = 1 if dark else 0
+    fill, ink = theme.PLACEHOLDER_FILL[i], theme.PLACEHOLDER_INK[i]
+    img = Image.new("RGBA", (size, size), fill)
     d = ImageDraw.Draw(img)
     f = _placeholder_font(int(size * 0.5))
-    d.text((size / 2, size / 2), "?", font=f, fill="#7C86AD" if dark else "#8A93B8", anchor="mm")
+    d.text((size / 2, size / 2), "?", font=f, fill=ink, anchor="mm")
     return img
 
 
@@ -55,10 +51,3 @@ def game_icon(path: str | None, size: int, radius: int) -> ctk.CTkImage:
         return img
 
     return ctk.CTkImage(light_image=build(False), dark_image=build(True), size=(size, size))
-
-
-@lru_cache(maxsize=32)
-def gradient_image(width: int, height: int, stops: tuple[str, ...], radius: int, angle: float = 0.0) -> ctk.CTkImage:
-    """Crisp gradient CTkImage (2x) for pills and buttons."""
-    img = gradient((width * 2, height * 2), stops, angle, radius * 2)
-    return ctk.CTkImage(light_image=img, dark_image=img, size=(width, height))

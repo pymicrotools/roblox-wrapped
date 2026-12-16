@@ -10,7 +10,7 @@ from wrapped.ui import animate, theme
 from wrapped.ui.widgets.base import ThemedCanvas, round_rect
 
 PAD_L, PAD_R, PAD_T, PAD_B = 4, 4, 24, 26
-BAR_MS = 620
+BAR_MS = 400
 
 
 class BarChart(ThemedCanvas):
@@ -36,7 +36,7 @@ class BarChart(ThemedCanvas):
             self.redraw()
             return
         self._progress = [0.0] * n
-        stagger = min(40.0, 400.0 / max(1, n - 1))
+        stagger = min(30.0, 300.0 / max(1, n - 1))
         total = BAR_MS + stagger * (n - 1)
 
         def update(t: float) -> None:
@@ -86,13 +86,11 @@ class BarChart(ThemedCanvas):
             if max_s > 0 and b.seconds > 0:
                 height = max(4.0, plot_h * (b.seconds / max_s) * self._progress[i])
                 is_top = b.seconds == max_s
-                if i == self._hover:
-                    color = theme.PINK
-                elif is_top:
-                    color = theme.lerp_color(theme.VIOLET, theme.PINK, 0.55)
+                if is_top or i == self._hover:
+                    color = theme.ACCENT  # the biggest bar (and whatever you point at) is yellow
                 else:
-                    color = theme.VIOLET
-                round_rect(self, cx - bar_w / 2, base_y - height, cx + bar_w / 2, base_y, min(6, bar_w / 2), fill=color, outline="")
+                    color = theme.resolve(theme.NEUTRAL_BAR)
+                round_rect(self, cx - bar_w / 2, base_y - height, cx + bar_w / 2, base_y, min(theme.R_SMALL, bar_w / 2), fill=color, outline="")
             else:
                 # empty slot: a small dot on the baseline so the axis still reads
                 self.create_oval(cx - 2, base_y - 2, cx + 2, base_y + 2, fill=border, outline="")
@@ -107,11 +105,11 @@ class BarChart(ThemedCanvas):
         w = self.winfo_width()
         cx = PAD_L + slot * (i + 0.5)
         top = base_y - (plot_h * (b.seconds / max_s) if max_s else 0)
-        t = self.create_text(cx, max(14, top - 22), text=f"{b.title or b.label}  ·  {format_duration(b.seconds)}", fill="#FFFFFF", font=theme.canvas_font(11, "bold"))
+        t = self.create_text(cx, max(14, top - 22), text=f"{b.title or b.label}  ·  {format_duration(b.seconds)}", fill=theme.resolve(theme.ON_INVERSE), font=theme.canvas_font(11, "bold"))
         x1, y1, x2, y2 = self.bbox(t)
         shift = max(0, 6 - (x1 - 8)) - max(0, (x2 + 8) - (w - 6))
         self.move(t, shift, 0)
-        bg = round_rect(self, x1 - 8 + shift, y1 - 4, x2 + 8 + shift, y2 + 4, 8, fill="#2A3354", outline="")
+        bg = round_rect(self, x1 - 8 + shift, y1 - 4, x2 + 8 + shift, y2 + 4, 6, fill=theme.resolve(theme.INVERSE), outline="")
         self.tag_lower(bg, t)
 
     # --- hover -----------------------------------------------------------

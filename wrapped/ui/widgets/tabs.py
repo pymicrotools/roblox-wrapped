@@ -1,4 +1,4 @@
-"""Time tabs with a gradient pill that GLIDES to the selected tab.
+"""Time tabs with a flat yellow marker that GLIDES to the selected tab.
 
 Drawn on one canvas so the pill sits UNDER the text (separate label widgets
 would paint their own background over the pill and hide it).
@@ -9,14 +9,12 @@ from __future__ import annotations
 import tkinter as tk
 from collections.abc import Callable, Sequence
 
-from PIL import ImageTk
-
-from wrapped.ui import animate, images, theme
+from wrapped.ui import animate, theme
 from wrapped.ui.widgets.base import ThemedCanvas, round_rect
 
 TAB_W = 92
-TAB_H = 34
-PAD = 5
+TAB_H = 32
+PAD = 4
 
 
 class SlidingTabs(ThemedCanvas):
@@ -29,9 +27,6 @@ class SlidingTabs(ThemedCanvas):
         self._hover: int | None = None
         self._pill_x = float(PAD)
         self._anim = animate.AnimGroup()
-        self._pill = ImageTk.PhotoImage(
-            images.gradient((TAB_W, TAB_H), theme.GRADIENT_SHORT, angle_deg=0, radius=TAB_H // 2)
-        )
         self.bind("<Button-1>", self._on_click)
         self.bind("<Motion>", self._on_motion)
         self.bind("<Leave>", self._on_leave)
@@ -43,15 +38,16 @@ class SlidingTabs(ThemedCanvas):
         self.delete("all")
         w, h = int(self.cget("width")), int(self.cget("height"))
         round_rect(
-            self, 1, 1, w - 1, h - 1, (h - 2) / 2,
+            self, 1, 1, w - 1, h - 1, theme.R_BUTTON + 2,
             fill=theme.resolve(theme.CARD), outline=theme.resolve(theme.BORDER), width=1,
         )  # fmt: skip
-        self.create_image(round(self._pill_x), PAD, image=self._pill, anchor="nw")
+        px = round(self._pill_x)
+        round_rect(self, px, PAD, px + TAB_W, PAD + TAB_H, theme.R_BUTTON, fill=theme.ACCENT, outline="")
         for i, text in enumerate(self._labels):
-            # The text turns white once the pill is mostly underneath it.
+            # The text turns dark once the marker is mostly underneath it.
             near = abs(self._pill_x - (PAD + i * TAB_W)) < TAB_W * 0.5
             if near:
-                color = "#FFFFFF"
+                color = theme.ON_ACCENT
             elif i == self._hover:
                 color = theme.resolve(theme.TEXT)
             else:
@@ -95,7 +91,7 @@ class SlidingTabs(ThemedCanvas):
             self.redraw()
 
         if animate_pill:
-            self._anim.add(animate.tween(self, 380, update, easing=animate.ease_out_back))
+            self._anim.add(animate.tween(self, 260, update, easing=animate.ease_out_cubic))
         else:
             update(1.0)
         if notify:

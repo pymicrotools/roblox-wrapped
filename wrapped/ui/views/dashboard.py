@@ -58,17 +58,17 @@ class DashboardView(ctk.CTkFrame):
         self.chart_card.grid(row=1, column=0, sticky="nsew", pady=(0, theme.SP_4))
         self.chart_card.grid_columnconfigure(0, weight=1)
         self.chart_card.grid_rowconfigure(1, weight=1)
-        self._chart_title = ctk.CTkLabel(self.chart_card, text="", anchor="w", font=theme.font(14, "bold"), text_color=theme.TEXT)
+        self._chart_title = ctk.CTkLabel(self.chart_card, text="", anchor="w", font=theme.font(11, "bold"), text_color=theme.MUTED)
         self._chart_title.grid(row=0, column=0, sticky="ew", padx=20, pady=(16, 0))
         self.chart = BarChart(self.chart_card)
         self.chart.grid(row=1, column=0, sticky="nsew", padx=16, pady=(4, 12))
 
         stats_row = ctk.CTkFrame(left, fg_color="transparent")
         stats_row.grid(row=2, column=0, sticky="ew")
-        self.stat_sessions = StatCard(stats_row, "Sessions", theme.CYAN)
-        self.stat_longest = StatCard(stats_row, "Longest", theme.CYAN)
-        self.stat_streak = StatCard(stats_row, "Streak", theme.LIME)
-        self.stat_hour = StatCard(stats_row, "Peak hour", theme.TEXT)
+        self.stat_sessions = StatCard(stats_row, "Sessions")
+        self.stat_longest = StatCard(stats_row, "Longest")
+        self.stat_streak = StatCard(stats_row, "Streak")
+        self.stat_hour = StatCard(stats_row, "Peak hour")
         self._stat_cards = [self.stat_sessions, self.stat_longest, self.stat_streak, self.stat_hour]
         for i, card in enumerate(self._stat_cards):
             stats_row.grid_columnconfigure(i, weight=1, uniform="stats")
@@ -78,8 +78,8 @@ class DashboardView(ctk.CTkFrame):
         self.games_card = Card(self)
         self.games_card.grid(row=0, column=1, sticky="nsew")
         self.games_card.grid_columnconfigure(0, weight=1)
-        ctk.CTkLabel(self.games_card, text="Top games", anchor="w", font=theme.font(16, "bold"), text_color=theme.TEXT).grid(
-            row=0, column=0, sticky="ew", padx=20, pady=(18, 8)
+        ctk.CTkLabel(self.games_card, text=theme.caps("Top games"), anchor="w", font=theme.font(11, "bold"), text_color=theme.MUTED).grid(
+            row=0, column=0, sticky="ew", padx=20, pady=(20, 10)
         )
         self._rows: list[GameRow] = []
         self._skeletons: list[Skeleton] = []
@@ -134,7 +134,7 @@ class DashboardView(ctk.CTkFrame):
         self._show_hero(data, animate_in)
 
         # chart
-        self._chart_title.configure(text=CHART_TITLES[st.period])
+        self._chart_title.configure(text=theme.caps(CHART_TITLES[st.period]))
         self.chart.set_series(st.series, animate_bars=animate_in)
 
         # stat cards

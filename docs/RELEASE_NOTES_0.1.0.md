@@ -15,7 +15,7 @@ See how much Roblox you play and make Wrapped-style cards to share. Free, open s
 
 **Checksum (SHA-256)**
 ```
-970263673c60e7c4e726862ba0e1b303ff305a80d69d905a25a9767bf216a556  RobloxWrapped-mac.zip
+b955d8f10710a78065c30cf8fe6d53b102d1fcc16fcc88d9bf121a90eef7ae97  RobloxWrapped-mac.zip
 ```
 Intel Mac? Run it from source, see the README.
 

@@ -17,9 +17,9 @@ from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
-from wrapped.imaging import gradient, hex_to_rgb, rounded_mask
+from wrapped.imaging import hex_to_rgb, rounded_mask
 from wrapped.paths import asset_path
 from wrapped.stats.labels import format_delta
 from wrapped.stats.periods import PERIOD_NAMES, Period
@@ -33,7 +33,6 @@ FOOTER_TEXT = "made with Roblox Wrapped"
 
 _EMOJI_FONT = "/System/Library/Fonts/Apple Color Emoji.ttc"
 _LOCK = threading.Lock()
-WHITE = (255, 255, 255)
 
 
 # --------------------------------------------------------------------------
@@ -56,23 +55,35 @@ class CardFormat(Enum):
 
 @dataclass(frozen=True)
 class CardTheme:
+    """A flat look: one background color and ONE accent. No gradients."""
+
     key: str
     name: str
-    stops: tuple[str, str, str]  # background gradient
-    blobs: tuple[str, str]  # soft glows for depth
+    bg: str
+    surface: str  # panels and chips
+    border: str
+    text: str
+    muted: str
+    accent: str
+    on_accent: str  # text printed on top of the accent
+    track: str  # empty bar track, quiet fills
+    pos: str  # "+3h" delta
+    neg: str
+    accent_ink: str  # accent used as TEXT (must be readable on bg)
+    marker: bool = False  # draw the accent as a highlighter stripe behind the big number
 
 
 THEMES: dict[str, CardTheme] = {
     t.key: t
     for t in (
-        CardTheme("aurora", "Aurora", ("#7C5CFF", "#FF4FD8", "#FFB547"), ("#FFFFFF", "#3DDCFF")),
-        CardTheme("ocean", "Ocean", ("#3A2BFF", "#0094FF", "#3DDCFF"), ("#FFFFFF", "#7C5CFF")),
-        CardTheme("sunset", "Sunset", ("#8E2DE2", "#FF4E50", "#F9A825"), ("#FFE08A", "#FF4FD8")),
-        CardTheme("mint", "Mint", ("#0B8F85", "#22C96F", "#A6E85B"), ("#FFFFFF", "#3DDCFF")),
-        CardTheme("midnight", "Midnight", ("#090C16", "#241466", "#6A4DFF"), ("#7C5CFF", "#FF4FD8")),
+        CardTheme("scoreboard", "Scoreboard", "#111214", "#1A1B1F", "#2A2C31", "#F2F2F0", "#8B8D93", "#FFD23F", "#151515", "#2A2C31", "#4ADE80", "#F87171", "#FFD23F"),
+        CardTheme("paper", "Paper", "#F4F3EF", "#FFFFFF", "#D9D6CC", "#151515", "#6F7076", "#FFD23F", "#151515", "#E6E3D8", "#15803D", "#B91C1C", "#151515", marker=True),
+        CardTheme("night", "Night", "#0E1726", "#152238", "#22314D", "#EAF2FF", "#8097B8", "#5CC8FF", "#0E1726", "#22314D", "#6EE7B7", "#FCA5A5", "#5CC8FF"),
+        CardTheme("mint", "Mint", "#0F1A16", "#16251F", "#24382F", "#ECF7F2", "#84A396", "#6EE7B7", "#0F1A16", "#24382F", "#6EE7B7", "#FCA5A5", "#6EE7B7"),
+        CardTheme("mono", "Mono", "#000000", "#0B0B0B", "#2B2B2B", "#FFFFFF", "#9A9A9A", "#FFFFFF", "#000000", "#2B2B2B", "#FFFFFF", "#9A9A9A", "#FFFFFF"),
     )
 }
-DEFAULT_THEME = "aurora"
+DEFAULT_THEME = "scoreboard"
 
 
 @dataclass
@@ -117,7 +128,7 @@ _TITLES = {
     Period.ALL: "My Roblox Journey",
 }
 _MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
-LABEL_EMOJI = {"Night Owl": "🦉", "Grinder": "🔥", "Explorer": "🧭", "Loyal Fan": "💜", "Chill Player": "😎"}
+LABEL_EMOJI = {"Night Owl": "🦉", "Grinder": "🔥", "Explorer": "🧭", "Loyal Fan": "💜", "Chill Player": "😎"}  # the only emoji on a card
 
 
 def _short(d) -> str:
@@ -293,7 +304,9 @@ def fit_duration_size(seconds: float, max_width: float, size: int) -> int:
     return size
 
 
-def draw_duration(img: Image.Image, x: float, baseline: float, seconds: float, size: int, fill=WHITE, align: str = "l") -> float:
+def draw_duration(
+    img: Image.Image, x: float, baseline: float, seconds: float, size: int, fill, unit_fill, align: str = "l", marker: str | None = None
+) -> float:
     parts = _duration_parts(seconds)
     fn, fu = font("outfit", size, 800), font("outfit", int(size * 0.46), 600)
     gap = size * 0.12
@@ -301,13 +314,25 @@ def draw_duration(img: Image.Image, x: float, baseline: float, seconds: float, s
     if align == "r":
         x -= total
     draw = ImageDraw.Draw(img, "RGBA")
+    if marker:  # highlighter stripe behind the number (Paper theme)
+        draw.rectangle((x + size * 0.03, baseline - size * 0.46, x + total + size * 0.06, baseline + size * 0.02), fill=marker)
     cx = x
     for i, (num, unit) in enumerate(parts):
         draw.text((cx, baseline), num, font=fn, fill=fill, anchor="ls")
         cx += fn.getlength(num) + size * 0.03
-        draw.text((cx, baseline), unit, font=fu, fill=(*WHITE, 200) if fill == WHITE else fill, anchor="ls")
+        draw.text((cx, baseline), unit, font=fu, fill=unit_fill, anchor="ls")
         cx += fu.getlength(unit) + (gap if i < len(parts) - 1 else 0)
     return total
+
+
+def draw_tracked(img: Image.Image, x: float, y: float, text: str, fnt, fill, tracking: float) -> float:
+    """Small caps-style label with extra letter spacing. ``y`` is the vertical middle."""
+    draw = ImageDraw.Draw(img, "RGBA")
+    cx = x
+    for ch in text.upper():
+        draw.text((cx, y), ch, font=fnt, fill=fill, anchor="lm")
+        cx += fnt.getlength(ch) + tracking
+    return cx - x - tracking
 
 
 # --------------------------------------------------------------------------
@@ -316,7 +341,7 @@ def draw_duration(img: Image.Image, x: float, baseline: float, seconds: float, s
 
 
 def round_panel(img: Image.Image, box, radius: int, fill, outline=None, outline_w: int = 2) -> None:
-    """Translucent rounded rectangle composited onto ``img`` (antialiased)."""
+    """Rounded rectangle composited onto ``img`` (antialiased)."""
     x0, y0, x1, y1 = (round(v) for v in box)
     w, h = x1 - x0, y1 - y0
     if w < 2 or h < 2:
@@ -329,8 +354,18 @@ def round_panel(img: Image.Image, box, radius: int, fill, outline=None, outline_
     img.alpha_composite(layer.resize((w, h), Image.LANCZOS), (x0, y0))
 
 
+def rgb(h: str, alpha: int = 255) -> tuple[int, int, int, int]:
+    r, g, b = hex_to_rgb(h)
+    return (r, g, b, alpha)
+
+
+def blend(a: str, b: str, t: float) -> tuple[int, int, int, int]:
+    ra, rb = hex_to_rgb(a), hex_to_rgb(b)
+    return (*(round(ra[i] + (rb[i] - ra[i]) * t) for i in range(3)), 255)
+
+
 def icon_tile(path: str | None, name: str, size: int, radius: int, theme: CardTheme) -> Image.Image:
-    """Rounded game icon; a coloured letter tile when there is no icon file."""
+    """Rounded game icon; a flat letter tile when there is no icon file."""
     tile: Image.Image | None = None
     if path and Path(path).is_file():
         try:
@@ -339,20 +374,18 @@ def icon_tile(path: str | None, name: str, size: int, radius: int, theme: CardTh
         except OSError:
             tile = None
     if tile is None:
-        pairs = [(theme.stops[0], theme.stops[1]), (theme.stops[1], theme.stops[2]), (theme.stops[0], theme.stops[2])]
-        a, b = pairs[sum(map(ord, name)) % len(pairs)]
-        tile = gradient((size, size), (a, b), 45)
+        tile = Image.new("RGBA", (size, size), rgb(theme.track))
         d = ImageDraw.Draw(tile)
         letter = next((c for c in name if c.isalnum()), "?").upper()
-        d.text((size / 2, size / 2), letter, font=font("outfit", int(size * 0.5), 800), fill=(255, 255, 255, 235), anchor="mm")
+        d.text((size / 2, size / 2), letter, font=font("outfit", int(size * 0.5), 800), fill=rgb(theme.muted), anchor="mm")
     tile.putalpha(rounded_mask((size, size), radius))
     return tile
 
 
-def draw_chip(img: Image.Image, x: float, y: float, text: str, fnt, height: int, color=WHITE, pad: int = 30) -> float:
-    """Dark glass pill with text. (x, y) = top-left. Returns the chip width."""
+def draw_chip(img: Image.Image, x: float, y: float, text: str, fnt, height: int, fill, outline, color, pad: int = 28) -> float:
+    """Flat rounded chip with text. (x, y) = top-left. Returns the chip width."""
     w = text_width(text, fnt) + pad * 2
-    round_panel(img, (x, y, x + w, y + height), height // 2, fill=(8, 6, 30, 105), outline=(255, 255, 255, 45), outline_w=2)
+    round_panel(img, (x, y, x + w, y + height), int(height * 0.24), fill=fill, outline=outline, outline_w=2)
     draw_text(img, x + pad, y + height / 2 + 1, text, fnt, color)
     return w
 
@@ -396,27 +429,16 @@ METRICS = {
 
 
 def _background(fmt: CardFormat, theme: CardTheme) -> Image.Image:
+    """Flat color with a faint dot grid (a quiet texture, no gradients)."""
     w, h = fmt.size
-    img = gradient((w, h), theme.stops, 62 if fmt is CardFormat.STORY else 40)
-    # Soft blurred blobs for depth (made small and scaled up: fast and smooth).
-    s = 4
-    layer = Image.new("RGBA", (w // s, h // s), (0, 0, 0, 0))
-    d = ImageDraw.Draw(layer)
-    for color, (cx, cy, r), alpha in (
-        (theme.blobs[0], (0.85, 0.12, 0.42), 80),
-        (theme.blobs[1], (0.05, 0.62, 0.50), 70),
-        (theme.blobs[0], (0.70, 0.95, 0.40), 55),
-    ):
-        rr = r * (w / s)
-        x, y = cx * w / s, cy * h / s
-        d.ellipse((x - rr, y - rr, x + rr, y + rr), fill=(*hex_to_rgb(color), alpha))
-    layer = layer.filter(ImageFilter.GaussianBlur(28)).resize((w, h), Image.BICUBIC)
-    img = Image.alpha_composite(img, layer)
-    # A gentle dark scrim keeps white text readable on bright themes.
-    ramp = Image.linear_gradient("L").resize((w, h)).point(lambda v: int(40 + v * 0.30))
-    scrim = Image.new("RGBA", (w, h), (6, 4, 24, 0))
-    scrim.putalpha(ramp)
-    return Image.alpha_composite(img, scrim)
+    img = Image.new("RGBA", (w, h), rgb(theme.bg))
+    d = ImageDraw.Draw(img)
+    dot = rgb(theme.border)
+    step = 54
+    for gy in range(step // 2, h, step):
+        for gx in range(step // 2, w, step):
+            d.ellipse((gx - 2, gy - 2, gx + 2, gy + 2), fill=dot)
+    return img
 
 
 def render_card(data: CardData, options: CardOptions | None = None) -> Image.Image:
@@ -433,14 +455,18 @@ def _render(data: CardData, o: CardOptions) -> Image.Image:
     theme = THEMES.get(o.theme_key, THEMES[DEFAULT_THEME])
     img = _background(fmt, theme)
     inner_w = W - 2 * m.margin
+    text, muted = rgb(theme.text), rgb(theme.muted)
+    story = fmt is CardFormat.STORY
 
     # ---- footer (always) ----
-    draw_text(img, W / 2, H - m.footer_h / 2 - 14, FOOTER_TEXT, font("inter", 32 if fmt is CardFormat.STORY else 26, 700), (255, 255, 255, 235), "m")
-    draw_text(img, W / 2, H - m.footer_h / 2 + 24, GITHUB_URL, font("inter", 26 if fmt is CardFormat.STORY else 22, 500), (255, 255, 255, 165), "m")
+    draw_text(img, W / 2, H - m.footer_h / 2 - 14, FOOTER_TEXT, font("inter", 32 if story else 26, 700), text, "m")
+    draw_text(img, W / 2, H - m.footer_h / 2 + 24, GITHUB_URL, font("inter", 26 if story else 22, 500), muted, "m")
 
-    # ---- header (always, pinned to the top) ----
-    draw_text(img, m.margin, m.top + m.title / 2, fit_text(data.title, font("outfit", m.title, 800), inner_w), font("outfit", m.title, 800), WHITE)
-    draw_text(img, m.margin, m.top + m.title + m.date * 0.9, data.date_range, font("inter", m.date, 500), (255, 255, 255, 205))
+    # ---- header (always, pinned to the top): accent rule, title, date ----
+    ImageDraw.Draw(img).rectangle((m.margin, m.top - (44 if story else 34), m.margin + 84, m.top - (44 if story else 34) + 10), fill=rgb(theme.accent))
+    title_font = font("outfit", m.title, 800)
+    draw_text(img, m.margin, m.top + m.title / 2, fit_text(data.title, title_font, inner_w), title_font, text)
+    draw_text(img, m.margin, m.top + m.title + m.date * 0.9, data.date_range, font("inter", m.date, 500), muted)
     header_bottom = m.top + m.title + m.date * 1.9
 
     # ---- the blocks below the header ----
@@ -450,24 +476,28 @@ def _render(data: CardData, o: CardOptions) -> Image.Image:
         number = fit_duration_size(data.total_seconds, inner_w, m.number)
 
         def draw_total(y: int, number=number) -> None:
-            draw_text(img, m.margin, y + m.label / 2, "TOTAL PLAYTIME", font("inter", m.label, 700), (255, 255, 255, 200))
-            draw_duration(img, m.margin - number * 0.03, y + m.label + 14 + number * 0.78, data.total_seconds, number)
+            draw_tracked(img, m.margin, y + m.label / 2, "Total playtime", font("inter", m.label, 700), muted, m.label * 0.14)
+            draw_duration(
+                img, m.margin - number * 0.03, y + m.label + 14 + number * 0.78, data.total_seconds, number,
+                fill=rgb(theme.accent_ink), unit_fill=muted, marker=rgb(theme.accent) if theme.marker else None,
+            )  # fmt: skip
 
         blocks.append((int(m.label + 14 + number * 0.92), draw_total))
 
-    chips: list[tuple[str, tuple]] = []
+    # chips: (text, kind) where kind = label | plain | up | down
+    chips: list[tuple[str, str]] = []
     if o.show_label and data.label:
-        chips.append((f"{data.label} {LABEL_EMOJI.get(data.label, '')}".strip(), WHITE))
+        chips.append((f"{data.label} {LABEL_EMOJI.get(data.label, '')}".strip(), "label"))
     if o.show_streak and data.streak > 0:
-        chips.append((f"🔥 {data.streak} day streak", WHITE))
+        chips.append((f"{data.streak} day streak", "plain"))
     if o.show_total and data.delta:
-        chips.append((data.delta[0], (182, 255, 158) if data.delta[1] == "up" else (255, 179, 179)))
+        chips.append((data.delta[0], data.delta[1]))
     if chips:
         cfont = font("inter", m.chip_font, 700)
-        rows: list[list[tuple[str, tuple]]] = [[]]
+        rows: list[list[tuple[str, str]]] = [[]]
         used = 0.0
         for chip in chips:  # wrap onto a new line when the row is full
-            w = text_width(chip[0], cfont) + 60
+            w = text_width(chip[0], cfont) + 56
             if rows[-1] and used + w + 16 > inner_w:
                 rows.append([])
                 used = 0.0
@@ -477,8 +507,13 @@ def _render(data: CardData, o: CardOptions) -> Image.Image:
         def draw_chips(y: int, rows=rows, cfont=cfont) -> None:
             for r, row in enumerate(rows):
                 cx = float(m.margin)
-                for text, color in row:
-                    cx += draw_chip(img, cx, y + r * (m.chip_h + 14), text, cfont, m.chip_h, color) + 16
+                for label, kind in row:
+                    if kind == "label":  # the one yellow chip
+                        fill, outline, color = rgb(theme.accent), None, rgb(theme.on_accent)
+                    else:
+                        fill, outline = rgb(theme.surface), rgb(theme.border)
+                        color = {"up": rgb(theme.pos), "down": rgb(theme.neg)}.get(kind, text)
+                    cx += draw_chip(img, cx, y + r * (m.chip_h + 14), label, cfont, m.chip_h, fill, outline, color) + 16
 
         blocks.append((len(rows) * m.chip_h + (len(rows) - 1) * 14, draw_chips))
 
@@ -520,11 +555,12 @@ def _render(data: CardData, o: CardOptions) -> Image.Image:
 def _draw_games(img: Image.Image, y: int, data: CardData, n_rows: int, m: Metrics, theme: CardTheme, W: int) -> None:
     left, right = m.margin, W - m.margin
     height = m.pad * 2 + m.panel_head + max(n_rows, 1) * m.row_h
-    round_panel(img, (left, y, right, y + height), 44, fill=(8, 6, 30, 110), outline=(255, 255, 255, 38))
-    draw_text(img, left + m.pad + 6, y + m.pad + m.panel_head * 0.42, "TOP GAMES", font("inter", m.label, 700), (255, 255, 255, 190))
+    text, muted = rgb(theme.text), rgb(theme.muted)
+    round_panel(img, (left, y, right, y + height), 28, fill=rgb(theme.surface), outline=rgb(theme.border))
+    draw_tracked(img, left + m.pad + 6, y + m.pad + m.panel_head * 0.42, "Top games", font("inter", m.label, 700), muted, m.label * 0.14)
 
     if not data.games:
-        draw_text(img, (left + right) / 2, y + m.pad + m.panel_head + m.row_h / 2, "Play some Roblox and this fills up!", font("inter", m.name, 600), (255, 255, 255, 220), "m")
+        draw_text(img, (left + right) / 2, y + m.pad + m.panel_head + m.row_h / 2, "Play some Roblox and this fills up!", font("inter", m.name, 600), muted, "m")
         return
 
     games = data.games[:n_rows]
@@ -532,6 +568,7 @@ def _draw_games(img: Image.Image, y: int, data: CardData, n_rows: int, m: Metric
     row_y = y + m.pad + m.panel_head
     name_font, time_font = font("inter", m.name, 700), font("outfit", m.time, 700)
     badge = 46 if m.icon > 100 else 38
+    neutral = blend(theme.bg, theme.muted, 0.55)
     # One shared track width, so every bar starts and ends at the same x.
     widest_time = max(text_width(_short_duration(g.seconds), time_font) for g in games)
     nx = left + m.pad + badge + 22 + m.icon + 24
@@ -539,23 +576,21 @@ def _draw_games(img: Image.Image, y: int, data: CardData, n_rows: int, m: Metric
     for i, g in enumerate(games):
         cy = row_y + i * m.row_h + m.row_h / 2
         x = left + m.pad
-        # rank badge: #1 is solid white, the rest are glass
         first = i == 0
-        round_panel(img, (x, cy - badge / 2, x + badge, cy + badge / 2), badge // 2, fill=(255, 255, 255, 245) if first else (255, 255, 255, 55))
-        draw_text(img, x + badge / 2, cy + 1, str(i + 1), font("outfit", int(badge * 0.55), 800), (30, 18, 90) if first else WHITE, "m")
+        # rank badge: #1 is the accent square, the rest are quiet
+        round_panel(img, (x, cy - badge / 2, x + badge, cy + badge / 2), 10, fill=rgb(theme.accent) if first else rgb(theme.track))
+        draw_text(img, x + badge / 2, cy + 1, str(i + 1), font("outfit", int(badge * 0.55), 800), rgb(theme.on_accent) if first else muted, "m")
         # icon
         ix = x + badge + 22
-        img.alpha_composite(icon_tile(g.icon_path, g.name, m.icon, int(m.icon * 0.22), theme), (round(ix), round(cy - m.icon / 2)))
-        # time on the right
-        time_text = _short_duration(g.seconds)
-        tw = draw_text(img, right - m.pad - 6, cy - 4, time_text, time_font, WHITE, "r")  # right-aligned
+        img.alpha_composite(icon_tile(g.icon_path, g.name, m.icon, int(m.icon * 0.18), theme), (round(ix), round(cy - m.icon / 2)))
+        # time on the right (the #1 time is the key number)
+        draw_text(img, right - m.pad - 6, cy - 4, _short_duration(g.seconds), time_font, rgb(theme.accent_ink) if first else text, "r")
         # name + bar in between
-        draw_text(img, nx, cy - m.name * 0.62, fit_text(g.name, name_font, track_w), name_font, WHITE)
+        draw_text(img, nx, cy - m.name * 0.62, fit_text(g.name, name_font, track_w), name_font, text)
         bar_h = 14 if m.icon > 100 else 12
         by = cy + m.name * 0.55
-        round_panel(img, (nx, by, nx + track_w, by + bar_h), bar_h // 2, fill=(255, 255, 255, 55))
-        round_panel(img, (nx, by, nx + max(bar_h, track_w * g.seconds / top), by + bar_h), bar_h // 2, fill=(255, 255, 255, 245 if first else 205))
-        del tw
+        round_panel(img, (nx, by, nx + track_w, by + bar_h), 4, fill=rgb(theme.track))
+        round_panel(img, (nx, by, nx + max(bar_h, track_w * g.seconds / top), by + bar_h), 4, fill=rgb(theme.accent) if first else neutral)
 
 
 def _short_duration(seconds: float) -> str:
