@@ -133,7 +133,7 @@ class ThemeSwatches(ThemedCanvas):
         self.redraw()
 
     def _x(self, i: int) -> int:
-        return 4 + i * (self.SIZE + self.GAP)
+        return 10 + i * (self.SIZE + self.GAP)
 
     def _key_at(self, x: int, y: int) -> str | None:
         for i, t in enumerate(self._themes):
@@ -152,7 +152,7 @@ class ThemeSwatches(ThemedCanvas):
             round_rect(self, x, 4, x + s, 4 + s, theme.R_BUTTON, fill=t.bg, outline=t.border, width=1)
             round_rect(self, x + s * 0.28, 4 + s * 0.28, x + s * 0.72, 4 + s * 0.72, 5, fill=t.accent, outline="")
             color = theme.TEXT if selected or hovering else theme.MUTED
-            self.create_text(x + s / 2, s + 20, text=t.name, fill=theme.resolve(color), font=theme.canvas_font(10, "bold" if selected else "normal"))
+            self.create_text(x + s / 2, s + 20, text=t.name, fill=theme.resolve(color), font=theme.canvas_font(10, "normal"))
 
     def _click(self, e: tk.Event) -> None:
         key = self._key_at(e.x, e.y)
