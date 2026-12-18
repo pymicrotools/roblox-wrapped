@@ -4,7 +4,7 @@ See how much Roblox you really play, and make "Wrapped"-style cards to share.
 
 Roblox Wrapped is a free, open-source Mac app. It reads the log files Roblox already saves on your computer, adds up your play time per game, and turns it into stats and shareable pictures.
 
-**Website:** [pymicrotools.github.io/roblox-wrapped-site](https://pymicrotools.github.io/roblox-wrapped-site/) · **Download:** [latest release](https://github.com/pymicrotools/roblox-wrapped/releases/latest)
+**Website:** [bloxwrapped.netlify.app](https://bloxwrapped.netlify.app/) · **Download:** [latest release](https://github.com/pymicrotools/roblox-wrapped/releases/latest)
 
 <p align="center">
   <img src="examples/story-scoreboard.png" width="230" alt="Story card, Scoreboard theme">
