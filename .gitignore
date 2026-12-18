@@ -1,0 +1,12 @@
+!tests/fixtures/*.log
+# Real Roblox logs contain personal info - never commit them
+*.log
+*.pyc
+*.spec
+.DS_Store
+.pytest_cache/
+.venv/
+__pycache__/
+build/
+dist/
+
